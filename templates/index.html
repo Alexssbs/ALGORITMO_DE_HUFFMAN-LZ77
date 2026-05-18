@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CompressorEdu — Huffman & LZ77</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">⟨/⟩</span>
+      <span class="logo-text">CompressorEdu</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-section="compresor">Compresor</button>
+      <button class="nav-tab" data-section="comparador">Comparador</button>
+      <button class="nav-tab" data-section="teoria">Teoría</button>
+    </nav>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ═══════════════ SECCIÓN COMPRESOR ═══════════════ -->
+  <section id="section-compresor" class="section active">
+
+    <div class="page-title">
+      <h1>Compresión <span class="accent">Sin Pérdida</span></h1>
+      <p>Ingresa texto o carga un archivo y elige el algoritmo</p>
+    </div>
+
+    <!-- PANEL DE ENTRADA -->
+    <div class="card input-card">
+      <div class="card-header">
+        <span class="card-title">📥 Entrada</span>
+        <div class="input-mode-toggle">
+          <button class="toggle-btn active" id="btn-texto">Texto</button>
+          <button class="toggle-btn" id="btn-archivo">Archivo</button>
+        </div>
+      </div>
+
+      <!-- Texto manual -->
+      <div id="modo-texto">
+        <textarea id="texto-input" placeholder="Escribe o pega tu texto aquí...
+Ejemplo: AABABCABCD" rows="8"></textarea>
+        <div class="text-stats" id="text-stats">0 caracteres · 0 bytes</div>
+      </div>
+
+      <!-- Carga de archivo -->
+      <div id="modo-archivo" class="hidden">
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📂</div>
+          <p>Arrastra un archivo aquí o</p>
+          <label class="btn btn-secondary" for="file-input">Seleccionar archivo</label>
+          <input type="file" id="file-input" accept=".txt,.py,.java,.html,.css,.js,.csv,.json,.md,.xml,.yaml,.yml,.ts,.jsx,.tsx,.c,.cpp,.h,.rs,.go,.rb,.php,.swift,.kt,.sh,.sql" hidden />
+          <p class="dropzone-hint">Soporta: .txt .py .java .html .css .js .csv .json y más</p>
+        </div>
+        <div id="archivo-info" class="archivo-info hidden"></div>
+      </div>
+
+      <!-- Selector de algoritmo -->
+      <div class="algo-selector">
+        <label class="algo-option">
+          <input type="radio" name="algoritmo" value="huffman" checked />
+          <span class="algo-card">
+            <span class="algo-name">Huffman</span>
+            <span class="algo-desc">Basado en frecuencias</span>
+          </span>
+        </label>
+        <label class="algo-option">
+          <input type="radio" name="algoritmo" value="lz77" />
+          <span class="algo-card">
+            <span class="algo-name">LZ77</span>
+            <span class="algo-desc">Ventana deslizante</span>
+          </span>
+        </label>
+      </div>
+      <!-- Después del selector de algoritmo -->
+      <div id="config-lz77" class="hidden config-panel">
+        <h4>Configuración LZ77</h4>
+        <div class="config-row">
+          <label>Tamaño ventana: <span id="ventana-val">1024</span></label>
+          <input type="range" id="tam-ventana" min="128" max="4096" step="128" value="1024">
+        </div>
+        <div class="config-row">
+          <label>Tamaño buffer: <span id="buffer-val">32</span></label>
+          <input type="range" id="tam-buffer" min="4" max="400" step="4" value="32">
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="btn-comprimir">
+          <span>⬇ Comprimir</span>
+        </button>
+        <button class="btn btn-outline" id="btn-descomprimir" disabled>
+          <span>⬆ Descomprimir</span>
+        </button>
+        <button class="btn btn-outline" id="btn-cargar-comprimido">
+          <span>📂 Cargar comprimido</span>
+        </button>
+        <button class="btn btn-ghost" id="btn-limpiar">
+          <span>✕ Limpiar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DE RESULTADOS -->
+    <div id="resultados" class="hidden">
+
+      <!-- Estadísticas generales -->
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <!-- Validación -->
+      <div id="validacion-banner" class="hidden"></div>
+
+      <!-- Tabs de visualización -->
+      <div class="card viz-card">
+        <div class="viz-tabs" id="viz-tabs"></div>
+        <div class="viz-content" id="viz-content"></div>
+      </div>
+
+      <!-- Botones de descarga -->
+      <div class="download-row">
+        <button class="btn btn-download" id="btn-dl-comprimido">
+          💾 Descargar comprimido
+        </button>
+        <button class="btn btn-download" id="btn-dl-descomprimido" disabled>
+          📄 Descargar recuperado
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════ SECCIÓN COMPARADOR ═══════════════ -->
+  <section id="section-comparador" class="section hidden">
+    <div class="page-title">
+      <h1>Comparador <span class="accent">Huffman vs LZ77</span></h1>
+      <p>Analiza ambos algoritmos sobre el mismo texto</p>
+    </div>
+
+    <div class="card input-card">
+      <textarea id="texto-comparar" placeholder="Ingresa texto para comparar ambos algoritmos..." rows="6"></textarea>
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="btn-comparar">⚖ Comparar algoritmos</button>
+      </div>
+    </div>
+
+    <div id="comparacion-resultados" class="hidden">
+      <div class="comparison-grid" id="comparison-grid"></div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📊 Gráfico comparativo</span></div>
+        <canvas id="chart-comparacion" height="200"></canvas>
+      </div>
+      <div class="card differences-card">
+        <div class="card-header"><span class="card-title">🧠 Diferencias conceptuales</span></div>
+        <div class="differences-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ SECCIÓN TEORÍA ═══════════════ -->
+  <section id="section-teoria" class="section hidden">
+    <div class="page-title">
+      <h1>Teoría de <span class="accent">Compresión</span></h1>
+      <p>Fundamentos de los algoritmos implementados</p>
+    </div>
+
+    <div class="teoria-grid">
+      <div class="card teoria-card">
+        <div class="teoria-icon">🌳</div>
+        <h2>Algoritmo Huffman</h2>
+        <p>Inventado por David A. Huffman en 1952. Asigna códigos binarios de longitud variable a cada carácter: los más frecuentes reciben códigos más cortos.</p>
+        <h3>Pasos del algoritmo:</h3>
+        <ol>
+          <li>Calcular la frecuencia de cada carácter</li>
+          <li>Crear un nodo hoja por cada carácter</li>
+          <li>Construir el árbol combinando los dos nodos de menor frecuencia</li>
+          <li>Asignar 0 al hijo izquierdo y 1 al derecho en cada nodo</li>
+          <li>Generar el código de cada carácter recorriendo el árbol</li>
+        </ol>
+        <div class="teoria-example">
+          <code>Texto: "AABABC"<br/>A(3) → 0<br/>B(2) → 10<br/>C(1) → 11<br/>Original: 48 bits<br/>Comprimido: 10 bits</code>
+        </div>
+        <div class="pros-cons">
+          <div><strong>✓ Ventajas:</strong> Óptimo para compresión por símbolo, muy eficiente en textos con distribución desigual.</div>
+          <div><strong>✗ Desventajas:</strong> Requiere transmitir la tabla de códigos. No aprovecha patrones repetidos.</div>
+        </div>
+      </div>
+
+      <div class="card teoria-card">
+        <div class="teoria-icon">🪟</div>
+        <h2>Algoritmo LZ77</h2>
+        <p>Creado por Abraham Lempel y Jacob Ziv en 1977. Usa una <em>ventana deslizante</em> para detectar y referenciar secuencias repetidas con triples (offset, longitud, siguiente).</p>
+        <h3>Estructura del triple:</h3>
+        <ul>
+          <li><strong>offset:</strong> cuántos caracteres hacia atrás está la coincidencia</li>
+          <li><strong>longitud:</strong> cuántos caracteres coinciden</li>
+          <li><strong>siguiente:</strong> el primer carácter nuevo tras la coincidencia</li>
+        </ul>
+        <div class="teoria-example">
+          <code>Texto: "ABABABAB"<br/>(0,0,A) → A literal<br/>(0,0,B) → B literal<br/>(2,6,) → repite AB×3</code>
+        </div>
+        <div class="pros-cons">
+          <div><strong>✓ Ventajas:</strong> Excelente en textos con repeticiones largas. No necesita tabla adicional.</div>
+          <div><strong>✗ Desventajas:</strong> Menos eficiente en textos cortos o sin repeticiones. Más lento que Huffman.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📐 Comparación conceptual</span></div>
+      <div class="comparison-table-wrapper">
+        <table class="comparison-table">
+          <thead>
+            <tr><th>Característica</th><th>Huffman</th><th>LZ77</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Tipo</td><td>Estadístico (frecuencias)</td><td>Diccionario (patrones)</td></tr>
+            <tr><td>Unidad de compresión</td><td>Símbolo individual</td><td>Secuencias de símbolos</td></tr>
+            <tr><td>Mejor caso</td><td>Distribución muy desigual</td><td>Textos muy repetitivos</td></tr>
+            <tr><td>Necesita tabla extra</td><td>Sí (tabla de códigos)</td><td>No</td></tr>
+            <tr><td>Velocidad</td><td>Rápido</td><td>Moderado</td></tr>
+            <tr><td>Aplicaciones reales</td><td>JPEG, MP3, ZIP</td><td>ZIP, gzip, PNG</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- LOADER -->
+<div id="loader" class="loader hidden">
+  <div class="loader-inner">
+    <div class="spinner"></div>
+    <p id="loader-msg">Procesando...</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
